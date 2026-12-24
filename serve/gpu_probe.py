@@ -9,7 +9,7 @@
   kvlog                        (host, stdlib) KV-pool lines of a vLLM log on stdin
   ssmax /model                 (quant image, CPU) the 23 self_attn.ssmax_s tensors: min / max / mean per layer
   xver-encode OUT [--ks 2,3,4,5,6,8]  (quant image, exllamav3 1.6.0, GPU) encode one gate-shaped expert linear per K with
-                               step5q.exl3 (README contract: h_data, encode_linear, reconstruct), save pieces + the 1.6.0
+                               step5q.exl3 (h_data, encode_linear, reconstruct), save pieces + the 1.6.0
                                reconstruction to OUT/xver_K{K}.safetensors
   xver-decode OUT              (serving image, exllamav3 1.5.3, GPU) rebuild each with LinearEXL3 the way the plugin
                                builds it (exl3_quant.py:84-89) and compare with the 1.6.0 reconstruction

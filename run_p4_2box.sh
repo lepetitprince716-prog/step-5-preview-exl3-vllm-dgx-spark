@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Dense pass (p4_dense.py) on both Sparks: each box streams every layer through pass 1's EXL3 experts and encodes the
 # body linears of its strided half (--part 0/2 on the head, 1/2 on the worker). No exchange: the worker's output
-# directory is rsynced to the head afterwards (RUNBOOK 5.1). Run on the head.
+# directory is rsynced to the head afterwards (RUNBOOK.md, step 5). Run on the head.
 #   PLAN=~/step5/plans/plan.json ./run_p4_2box.sh
 # Environment (all optional except PLAN): A / B (ssh aliases), MODEL, STEP5 (code dir), CAL / CALF, P1RUN (pass 1
 # output dir), RUN (output dir), IMAGE, STEP5_CUDA_MEM_FRACTION, VARIANTS (default 5/6/6,6/8/8), P4_EXTRA (extra

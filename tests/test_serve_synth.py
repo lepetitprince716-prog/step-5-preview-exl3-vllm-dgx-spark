@@ -214,7 +214,7 @@ def test_parse_body_k_and_module_mapping():
 
 
 def test_body_variant_bytes_per_node():
-    """frontier review 2b: 6/8/8 costs about +1.8 GB per node and 8/8/8 about +3.0 GB over 4/4/4 (step5q.plan)."""
+    """6/8/8 costs about +1.8 GB per node and 8/8/8 about +3.0 GB over 4/4/4 (step5q.plan)."""
     mix = S.parse_k_mix("2:0.55,3:0.35,4:0.10")
     tot = {b: P.bytes_per_node(S.make_plan(mix, S.parse_body_k(b), 0))["total"] for b in ("4/4/4", "6/8/8", "8/8/8")}
     assert round((tot["6/8/8"] - tot["4/4/4"]) / 1e9, 1) == 1.8

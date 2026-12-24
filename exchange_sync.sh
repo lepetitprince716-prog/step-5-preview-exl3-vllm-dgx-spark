@@ -6,7 +6,7 @@
 # Pushes this box's encoded part files (layer_LL.part<my_part>.safetensors and .json) to the same path on the peer over
 # the ConnectX link, once each (--ignore-existing; kept for assembly). Every pushed file is then evicted from the page
 # cache on both boxes (rsync's read here, its write there): GB10 CUDA allocations cannot reclaim page cache (sudoingx
-# FINDINGS 1-3; ~8 GB landing per layer during the peer's encode took a Spark down on Oct 8). Partial writes are never
+# FINDINGS 1-3; the ~8 GB that land per layer during the peer's encode can hang a Spark). Partial writes are never
 # pushed: p3_pass1.py writes *.tmp and renames, and rsync renames into place on the peer.
 set -u
 PART=$1 PEER=$2 RUN=${3%/}

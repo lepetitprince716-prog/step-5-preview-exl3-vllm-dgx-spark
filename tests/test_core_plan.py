@@ -35,7 +35,7 @@ def test_expert_parallel_takes_busiest_node():
 
 
 def test_matches_plan_file_budget():
-    """research/2026-10-15-step5-2spark-plan.md, per node at 2.5 bpw: experts 85.1 GiB + suh/svh 0.84, attention K4
+    """Memory budget per node at 2.5 bpw: experts 85.1 GiB + suh/svh 0.84, attention K4
     2.29, shared + dense MLP 0.55, embed + lm_head 0.98, router 0.47, MTP 0.87 + heads 1.47, total ~92.5."""
     plan = make_plan([2] * 176 + [3] * 176)
     assert P.expert_bpw(plan) == 2.5

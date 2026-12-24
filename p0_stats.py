@@ -5,8 +5,8 @@ change.
 
 Per routed expert e:  count (routed slots = usage), top1 (tokens whose first slot is e), sum_g, sum_g2 (routing weights),
                       out_energy = sum ||g * y_e(x)||^2 (energy e writes into the routed output),
-                      tshare = sum_t ||g y_e(x_t)||^2 / ||r_t||^2 (per-token share of the routed output r_t; FINDINGS 13:
-                      energy share misprices super experts, the allocator uses tshare),
+                      tshare = sum_t ||g y_e(x_t)||^2 / ||r_t||^2 (per-token share of the routed output r_t; energy
+                      share misprices super experts, so the allocator uses tshare),
                       out_max = max |y_e(x_t)| over every routed token (down_proj output before g: Su et al.'s super-
                       expert criterion, arXiv 2507.23279 Eq. 6, read by p2_allocate.py --super-max)
 Per layer:            tokens, routed_out_energy, shared_out_energy, resid_{in,out}_energy, resid_{in,out}_max, seconds

@@ -14,7 +14,7 @@ experts'), summing input Hessians over all tokens:
 K: the plan's body block ({"attn": 4, "shared": 4, "mlp": 4}), --attn-k overrides attention (e.g. 5).
 Two boxes: --part i/2 encodes the layers with layer % 2 == i (both stream every layer).
 --variants 5/6/6,6/8/8 (attn/shared/mlp K) encodes extra body K sets from the same Hessians in the same stream into
-/out/body_5-6-6/ etc. (frontier review section 2 row 2a: pick the body K by end-to-end KLD, not by a guess).
+/out/body_5-6-6/ etc., so the body K can be picked by its end-to-end KL.
 
   python3 p4_dense.py /model /cal/cal.safetensors /pass1_out /plan/plan.json /out [--part 0/2] [--attn-k 5] \
       [--variants 5/6/6,6/8/8]

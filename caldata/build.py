@@ -154,7 +154,7 @@ def sha256_file(path: str) -> str:
 class Renderer:
     def __init__(self, model_dir: str):
         # Not AutoTokenizer: with tokenizer_config's "LlamaTokenizerFast" class, transformers 5.x resolves to a
-        # Python LlamaTokenizer that drops newline, space and CJK tokens (verified 2026-10-15 in the quant container;
+        # Python LlamaTokenizer that drops newline, space and CJK tokens (checked in the encoding image;
         # the official inference/generate.py:378-387 avoids it the same way). The generic fast loader is id-identical
         # to tokenizer.json.
         from transformers import PreTrainedTokenizerFast

@@ -7,7 +7,7 @@ chat-completions API (model step-5-preview). Resumable: done ids in the output J
 The prompts are sudoingx's published sets, unchanged (prompts.py, prompts_instruct.py); the canned tool results are
 prompts.TOOL_RESULTS. Every answer, reasoning trace and tool call in the output comes from the API.
 
-API format (verified 2026-10-15, see notes/laneC.md):
+API format (checked 2026-10-15):
   POST {base}/v1/chat/completions, Bearer key; reasoning_effort low|medium|high; reasoning_format deepseek-style makes
   the reply carry message.reasoning_content (default "general" uses message.reasoning); tool_calls OpenAI-style with
   arguments as a JSON string; usage.prompt_tokens / completion_tokens, cached tokens in
@@ -58,7 +58,7 @@ PLATFORMS = {
 KEY_FILES = ("/q/stepfun.env", "~/step5/stepfun.env")
 RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 FATAL_STATUS = {401, 402, 403}
-BASE_SPLIT = {"cal": 299, "panel": 201}      # RECIPE.md section 2 (wiki.utf8 from exllamav3 v1.6.0 @151539c7)
+BASE_SPLIT = {"cal": 299, "panel": 201}      # with --wiki wiki.utf8 from exllamav3 v1.6.0 (151539c7)
 
 
 class Fatal(RuntimeError):
@@ -258,7 +258,7 @@ def main() -> None:
     ap.add_argument("--key-file", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--max-tokens", type=int, default=6000)
-    ap.add_argument("--temperature", type=float, default=1.0, help="model card's recommended sampling (README.md:90)")
+    ap.add_argument("--temperature", type=float, default=1.0, help="model card's recommended sampling")
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--effort-map", default="off=low,low=medium,high=high")
     ap.add_argument("--no-send-reasoning", dest="send_reasoning", action="store_false",

@@ -79,7 +79,7 @@ def test_bytes_report(tmp_path):
 
 
 def test_full_plan_validates(tmp_path):
-    """88 MoE layers x 352 experts: the plan passes lane A's validate and gets its per-component bytes."""
+    """88 MoE layers x 352 experts: the plan passes step5q.plan.validate and gets its per-component bytes."""
     rng = random.Random(1)
     d = tmp_path / "stats"
     d.mkdir()

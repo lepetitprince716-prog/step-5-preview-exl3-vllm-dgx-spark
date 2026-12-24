@@ -3,7 +3,7 @@
 snapshot, pass 1's part files and the dense pass's body files. Pure Python: tensors are copied byte for byte (no torch).
 Ported in structure from sudoingx dsv41_recipe scripts/quantize/p4_assemble.py (Apache-2.0).
 
-Output (plan "装配器必须产出"; plugin exl3_quant.py:1-13, 296, 157-160; verify.py):
+Output (layout as in the plugin's exl3_quant.py:1-13, 296, 157-160, and verify.py):
   config.json                      official config; model_type step5, text_config.model_type step5_text, architectures
                                    unchanged, text_config.sparse_config REMOVED (the plugin applies SSMax whenever it is
                                    present, step5.py:531; the official kernels never do, inference/model.py:1449-1457),
@@ -48,7 +48,7 @@ TOKENIZER_CLASS = "PreTrainedTokenizerFast"
 def copy_tokenizer(src_dir: str, dst_dir: str) -> None:
     """Copy the tokenizer files; tokenizer_config.json gets tokenizer_class PreTrainedTokenizerFast. The official
     value "LlamaTokenizerFast" makes transformers 5.x AutoTokenizer (vLLM's default loader) build a Python
-    LlamaTokenizer that drops newline, space and CJK tokens (quant-container check 2026-10-15; the official
+    LlamaTokenizer that drops newline, space and CJK tokens (the official
     inference/generate.py:378-387 avoids automatic class selection for the same reason). With the generic fast class
     AutoTokenizer is id-identical to tokenizer.json."""
     for name in TOKENIZER_FILES:

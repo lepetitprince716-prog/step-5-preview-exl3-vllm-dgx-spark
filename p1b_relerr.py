@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Per-K relative error table of Step 5's routed experts, measured (frontier review section 2 row 1a, stage 3 probe).
+"""Per-K relative error table of Step 5's routed experts, measured.
 p2_allocate.py's default REL_ERR {2: 0.162, 3: 0.065, 4: 0.024, 5: 0.010} is sudoingx's DeepSeek-V4.1 layer-0 number
 (5120 x 2304, FP8); Step 5's experts are 4096 x 1536.
 

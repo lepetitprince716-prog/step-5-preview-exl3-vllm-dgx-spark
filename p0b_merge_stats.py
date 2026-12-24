@@ -12,7 +12,7 @@ resid maxima are maxima over the runs; the per-layer energies are token-weighted
 p2_allocate.py's stats argument. Pure Python.
 
 Default weights (sudoingx's start point): the eight panel domains code, long, agentic, chat, writing, knowledge, math,
-multilingual at 1, instruct 1.5, std (exllamav3 standard text) 0.5 (his random-token rows no longer exist).
+multilingual at 1, instruct 1.5, std (exllamav3 standard text) 0.5 (sudoingx's random-token rows are not used here).
 
   python3 p0b_merge_stats.py /out/stats_w /out/stats [/out/stats_more ...] [--weights code=1,chat=1,...]
 """

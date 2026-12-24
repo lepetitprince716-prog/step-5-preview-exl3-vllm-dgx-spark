@@ -10,7 +10,6 @@
     single su (the plugin's fused GEMV requires equal suh, exl3_quant.py:181-182; its TP slicing at 128-multiples of the
     output tiles is lossless, exl3_quant.py:170-173, which is what the split relies on).
 
-Only the documented step5q names are imported (README "Layout and contracts").
 """
 from __future__ import annotations
 
@@ -32,7 +31,7 @@ HID, INTER = 4096, 1536
 # ------------------------------------------------------------------------------------------------- data
 def load_seqs(path: str, max_seqs: int = 0) -> list[list[int]]:
     """Token set written by caldata/build.py: safetensors {"tokens": int [T], "offsets": int [n + 1]} (sudoingx's
-    format; ASSUMED for lane C's build.py)."""
+    format)."""
     from safetensors.torch import load_file
     d = load_file(path)
     t, o = d["tokens"].tolist(), d["offsets"].tolist()

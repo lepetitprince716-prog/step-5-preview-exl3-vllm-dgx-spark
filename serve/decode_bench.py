@@ -7,7 +7,10 @@ vLLM streams the thinking as `delta.reasoning` (the step3p5 reasoning parser; `r
 subclasses the client to count content, reasoning and reasoning_content deltas and runs
 kit_bench's own cmd_decode (same prompts, same tok/s definition: (completion tokens - 1) / (last chunk - first chunk)).
 
-    python3 serve/decode_bench.py --kit ~/dsv41-tensorfold/engine-tp2/tools/dsv41/kit_bench.py \
+kit_bench.py is not in this repository. Download it from the TensorFold fork that tf_exl3 was taken from:
+https://github.com/bertholomus/TensorFold/blob/8b1fe210d5e0d68e0cdb3b14755c135465c9ffa8/tools/dsv41/kit_bench.py
+
+    python3 serve/decode_bench.py --kit kit_bench.py \
         --base http://127.0.0.1:8888 --model step5 --set b --tokens 384 --reps 2 --out decode.json
 
 `--cmd concurrent` / `--cmd sustained` run kit_bench's commands of the same name with this client (`--streams`,

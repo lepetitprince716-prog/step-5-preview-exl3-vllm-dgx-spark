@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Serving experiments: start the two ranks as exact clones of the production containers, with explicit edits.
+"""Serving experiments: start the two ranks as exact clones of the containers launch2.sh started, with explicit edits.
 
-`snapshot` saves `docker inspect` of the running production ranks (st5-r0 on the head, st5-r1 on the worker); `start`
+`snapshot` saves `docker inspect` of the two running ranks (st5-r0 on the head, st5-r1 on the worker); `start`
 re-creates both containers from that snapshot with the given edits to the vLLM arguments and the environment, so an
-A/B differs from production only in what the command line names. The snapshot holds the fabric addresses (vLLM
+A/B differs from the snapshot only in what the command line names. The snapshot holds the fabric addresses (vLLM
 arguments, VLLM_HOST_IP), so it is written 0600 and nothing here prints it; `show` and the failure log tails redact
-IPv4 addresses. Run on the head from ~/step5 while `spark` is stopped (desired none).
+IPv4 addresses. Run on the head from ~/step5; take the snapshot while launch2.sh's containers run, then stop them.
 
     python3 serve/exp_launch.py snapshot
     python3 serve/exp_launch.py show
     python3 serve/exp_launch.py start NAME [--arg FLAG=VALUE | --arg FLAG] [--drop FLAG] [--env K=V] [--unset K]
                                            [--mount SRC:DST]
-    python3 serve/exp_launch.py bench NAME [--no-concurrent]
+    python3 serve/exp_launch.py bench NAME --kit KIT_BENCH [--no-concurrent]
     python3 serve/exp_launch.py stop
 
-Each start mirrors `spark`'s pre-start steps (page cache of the checkpoint evicted, drop_caches + compact_memory,
-MemAvailable settled on both nodes), starts memguard on both nodes, then the worker rank, then the head rank, and waits
-for /v1/models plus a one-token completion. Results go to runs/exp/NAME*.json.
+Each start drops the page cache and compacts memory on both nodes (needs passwordless `sudo tee`), waits until
+MemAvailable settles, starts memguard on both nodes, then the worker rank, then the head rank, and waits for /v1/models
+plus a one-token completion. `bench` needs kit_bench.py (see serve/decode_bench.py). Results go to runs/exp/NAME*.json.
 """
 from __future__ import annotations
 
@@ -38,9 +38,6 @@ NAMES = {0: "st5-r0", 1: "st5-r1"}
 WORKER = os.environ.get("WORKERS", "spark-worker")
 MODEL_DIR = os.environ.get("MODEL_DIR", os.path.join(HOME, "models", "step5-exl3-b566"))
 MEMGUARD = os.path.join(HOME, ".step5-sparks", "memguard.sh")
-PAGECACHE = os.path.join(HOME, "spark-ctl", "pagecache.py")
-DESIRED = os.path.join(HOME, ".cache", "spark-ctl", "desired")
-KIT = os.path.join(HOME, "dsv41-tensorfold", "engine-tp2", "tools", "dsv41", "kit_bench.py")
 API = "http://127.0.0.1:8888"
 IPV4 = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 MIN_AVAIL_GIB = 100
@@ -166,7 +163,7 @@ def cmd_snapshot(_a) -> int:
             out = sh(rank, f"docker inspect {NAMES[rank]}")
             ins = json.loads(out)[0]
             if not ins["State"]["Running"]:
-                raise SystemExit(f"{NAMES[rank]} is not running; snapshot the live production ranks")
+                raise SystemExit(f"{NAMES[rank]} is not running; start both ranks with launch2.sh first")
             with open(SNAP[rank], "w") as f:
                 json.dump(ins, f)
             os.chmod(SNAP[rank], 0o600)
@@ -208,7 +205,6 @@ def mem_avail(rank: int) -> float:
 
 def reclaim_and_settle(timeout: float = 240) -> None:
     for rank in (0, 1):
-        sh(rank, f"python3 {PAGECACHE} evict {shlex.quote(MODEL_DIR)}", check=False)
         sh(rank, "sync; echo 3 | sudo -n /usr/bin/tee /proc/sys/vm/drop_caches >/dev/null; "
                  "echo 1 | sudo -n /usr/bin/tee /proc/sys/vm/compact_memory >/dev/null", check=False)
     hist, t0 = [], time.time()
@@ -240,9 +236,6 @@ def tail_logs(rank: int, n: int = 40) -> str:
 
 
 def cmd_start(a) -> int:
-    desired = open(DESIRED).read().strip() if os.path.exists(DESIRED) else "?"
-    if desired != "none":
-        raise SystemExit(f"spark desired is {desired!r}: run `~/spark-ctl/spark stop` first")
     left = present()
     if left:
         raise SystemExit(f"containers present: {left}; run `exp_launch.py stop` first")
@@ -314,13 +307,14 @@ def cmd_bench(a) -> int:
     py = sys.executable
     here = os.path.dirname(os.path.abspath(__file__))
     db = os.path.join(here, "decode_bench.py")
+    kit = os.path.expanduser(a.kit)
     out = lambda tag: os.path.join(EXP, f"{a.name}-{tag}.json")
-    steps = [[py, db, "--kit", KIT, "--set", "b", "--tokens", "384", "--reps", "2", "--out", out("decode-b")],
-             [py, db, "--kit", KIT, "--set", "a", "--tokens", "384", "--reps", "2", "--out", out("decode-a")]]
+    steps = [[py, db, "--kit", kit, "--set", "b", "--tokens", "384", "--reps", "2", "--out", out("decode-b")],
+             [py, db, "--kit", kit, "--set", "a", "--tokens", "384", "--reps", "2", "--out", out("decode-a")]]
     if not a.no_concurrent:
-        steps.append([py, db, "--kit", KIT, "--cmd", "concurrent", "--streams", "2,4", "--set", "b", "--tokens", "384",
+        steps.append([py, db, "--kit", kit, "--cmd", "concurrent", "--streams", "2,4", "--set", "b", "--tokens", "384",
                       "--reps", "2", "--out", out("concurrent")])
-    steps.append([py, KIT, "--base", API, "--model", "step5", "prefill", "--lengths", "8192,32768", "--out",
+    steps.append([py, kit, "--base", API, "--model", "step5", "prefill", "--lengths", "8192,32768", "--out",
                   out("prefill")])
     for argv in steps:
         r = subprocess.run(argv, capture_output=True, text=True)
@@ -348,6 +342,7 @@ def main() -> int:
     s.add_argument("--timeout", type=float, default=2700)
     b = sub.add_parser("bench")
     b.add_argument("name")
+    b.add_argument("--kit", required=True, help="path of kit_bench.py")
     b.add_argument("--no-concurrent", action="store_true")
     sub.add_parser("stop")
     a = ap.parse_args()

@@ -1,19 +1,20 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Stage 2 GPU pre-flight checks (research/2026-10-15-step5-2spark-plan.md, 阶段 2), in order. Run on the HEAD Spark,
-# one check per invocation; every check prints "CHECK n PASS|FAIL: <numbers>" and keeps a log in $RUNS/check<n>.log.
+# GPU checks to run before quantizing. Run on the HEAD Spark, one check per invocation; every check prints "CHECK n PASS|FAIL: <numbers>" and keeps a log in $RUNS/check<n>.log.
 #
 #   bash ~/step5/serve/gpu_checks.sh 1        both images: exllamav3 version, exl3_moe / exl3_moe_coop signatures,
 #                                             EXL3_INT8_GEMV and the int8 GEMV max K, quantize.refit_scales present?
-#   bash ~/step5/serve/gpu_checks.sh 2        synthetic checkpoint TP2 boot (launch2.sh): MemAvailable per node, KV pool,
+#   bash ~/step5/serve/gpu_checks.sh 2        synthetic checkpoint TP2 boot (launch2.sh, which ships with the checkpoint on
+#                                             Hugging Face: copy it to serve/): MemAvailable per node, KV pool,
 #                                             decode tok/s (256 greedy tokens); body K variants (BODY_VARIANTS, same
 #                                             experts); per-K-bucket decode cost (1 vs 3 buckets)
 #   bash ~/step5/serve/gpu_checks.sh 3        the 23 ssmax_s tensors of the official checkpoint (CPU): min / max per layer
-#   bash ~/step5/serve/gpu_checks.sh 4 [..]   lane A's tests/gpu_single_layer.py in the quant image (args passed on)
+#   bash ~/step5/serve/gpu_checks.sh 4 [..]   tests/gpu_single_layer.py in the quant image (args passed on)
 #   bash ~/step5/serve/gpu_checks.sh 5        EXL3 cross-version decode: encode with exllamav3 1.6.0 (dsv41-quant:dev),
 #                                             reconstruct in the serving image (1.5.3), compare bit for bit (K 2-6, 8)
-# Checks 1, 2, 4, 5 use the GPU and refuse to run unless the cluster is idle (spark stop: desired=none, nothing on
-# :8888, no GPU process on either node). Check 2 takes about 1.5-2 hours (five boots); start it detached:
+#   bash ~/step5/serve/gpu_checks.sh 6        tokenizer ids of the serving image against tokenizer.json (CPU)
+# Checks 1, 2, 4, 5 use the GPU and refuse to run unless the cluster is idle (nothing on :8888, no GPU process on
+# either node). Check 2 takes about 1.5-2 hours (five boots); start it detached:
 #   nohup setsid bash ~/step5/serve/gpu_checks.sh 2 > ~/step5/runs/gpu_checks/check2.out 2>&1 < /dev/null &
 #
 # Env: OFFICIAL (~/models/Step-5-Preview-FP8, same path on the worker) SYN (~/models/step5-synth, both nodes)
@@ -49,11 +50,9 @@ avail_gib() { awk '/MemAvailable/{printf "%.1f", $2/1048576}' /proc/meminfo; }
 w_avail_gib() { T=20 wssh "awk '/MemAvailable/{printf \"%.1f\", \$2/1048576}' /proc/meminfo"; }
 
 idle_or_die() {
-  local n=$1 d busy wbusy
-  d=$(cat "$HOME/.cache/spark-ctl/desired" 2>/dev/null || echo none)
-  [ "$d" = none ] || { echo "CHECK $n FAIL: spark watcher keeps '$d' serving; run 'spark stop' first"; exit 1; }
+  local n=$1 busy wbusy
   if curl -s -m 3 -o /dev/null "http://127.0.0.1:$PORT/v1/models"; then
-    echo "CHECK $n FAIL: something answers on 127.0.0.1:$PORT; run 'spark stop' first"; exit 1
+    echo "CHECK $n FAIL: something answers on 127.0.0.1:$PORT; stop the server first"; exit 1
   fi
   busy=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c . || true)
   wbusy=$(T=20 wssh "nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c . || true")
@@ -139,7 +138,7 @@ check2() {
     "decode $tps_main tok/s (MTP k=$NSPEC_MAIN with random drafts: acceptance ~0)"
   stop_server
 
-  local v                              # body-K variants, same experts (frontier review 2b)
+  local v                              # body-K variants, same experts
   for v in $BODY_VARIANTS; do body_variant "$v"; done
   synth_both "$MIX_MAIN" "--body-only --body-k $BODY_BASE"
 
@@ -165,7 +164,7 @@ check3() {
 # ---------------------------------------------------------------------------------------------------------- check 4
 check4() {
   idle_or_die 4
-  [ -f "$Q/tests/gpu_single_layer.py" ] || { echo "CHECK 4 FAIL: tests/gpu_single_layer.py (lane A) is missing"; exit 1; }
+  [ -f "$Q/tests/gpu_single_layer.py" ] || { echo "CHECK 4 FAIL: tests/gpu_single_layer.py is missing"; exit 1; }
   if docker run --rm --gpus all --user "$UID_GID" --entrypoint python3 -e STEP5_CUDA_MEM_FRACTION -e HOME=/tmp \
       -v "$OFFICIAL:/model:ro" -v "$Q:/q" -w /q "$QIMG" tests/gpu_single_layer.py /model "$@"; then
     echo "CHECK 4 PASS: tests/gpu_single_layer.py exited 0"
@@ -187,7 +186,7 @@ check5() {
 
 # ---------------------------------------------------------------------------------------------------------- check 6
 check6() {  # tokenizer ids through the serving image's loader (vLLM / AutoTokenizer) vs tokenizer.json; CPU only
-  docker image inspect "$IMG" >/dev/null 2>&1 || { echo "CHECK 6 FAIL: serving image not present; pull it in the maintenance window"; exit 1; }
+  docker image inspect "$IMG" >/dev/null 2>&1 || { echo "CHECK 6 FAIL: serving image not present; docker pull it first"; exit 1; }
   local fixed="$RUNS/tok-fixed"
   rm -rf "$fixed"; mkdir -p "$fixed"
   (cd "$Q" && python3 -c "import p5_assemble; p5_assemble.copy_tokenizer('$OFFICIAL', '$fixed')")

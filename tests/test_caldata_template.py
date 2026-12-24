@@ -3,7 +3,7 @@
 Part 1 (pure python) reads chat_template.jinja and checks the facts build.py relies on. Part 2 (transformers) renders a
 2-turn conversation and a tool round through build.Renderer and checks the exact text and the assistant mask.
 Template location: $STEP5_META (default /model, the official checkpoint mount in the quant container); skipped when
-absent. On the Mac: STEP5_META=<Step-5-Preview-hf clone> python3 -m pytest tests/test_caldata_template.py
+absent. Outside the container: STEP5_META=<Step-5-Preview-hf clone> python3 -m pytest tests/test_caldata_template.py
 """
 import os
 import re

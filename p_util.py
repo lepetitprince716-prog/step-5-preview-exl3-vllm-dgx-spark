@@ -14,7 +14,7 @@ import sys
 from typing import Iterable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from step5q.names import PIECES, sero_body_key, sero_expert_key  # noqa: E402,F401  (lane A; pure Python)
+from step5q.names import PIECES, sero_body_key, sero_expert_key  # noqa: E402,F401
 from step5q.names import PROJ as W_TO_PROJ  # noqa: E402,F401  encode_expert w1/w3/w2 -> gate/up/down_proj
 
 EXPERT_PROJS = ("gate_proj", "up_proj", "down_proj")

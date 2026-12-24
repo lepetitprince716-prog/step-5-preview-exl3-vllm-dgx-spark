@@ -4,7 +4,8 @@
 #   bash run_ifeval.sh local      (served step5 on 127.0.0.1:8888)
 #   bash run_ifeval.sh api        (official step-5-preview, Step Plan path, key ~/step5/stepfun.env)
 # Output: ~/evals/out/ifeval-<target>/ (lm_eval results json + samples), log run.log ending with IFEVAL_EXIT=<code>.
-# The dataset comes from hf-mirror.com (huggingface.co is unreachable from the Sparks); no HF token is sent.
+# lm_eval downloads the dataset on the first run; no HF token is sent.
+# Needs a virtual environment at $EVALS/venv with lm-evaluation-harness installed.
 # Environment: WORKERS (4), MAX_TOKENS (16384), LIMIT (unset = all), EVALS (~/evals), STEP5 (~/step5).
 set -euo pipefail
 TARGET=${1:?local | api}
@@ -22,8 +23,7 @@ case "$TARGET" in
   *) echo "target must be local or api"; exit 2 ;;
 esac
 WORKERS=${WORKERS:-4}; MAX_TOKENS=${MAX_TOKENS:-16384}
-export HF_ENDPOINT=https://hf-mirror.com HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_TOKEN= HF_DATASETS_OFFLINE=1 \
-  HF_HUB_OFFLINE=1
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_TOKEN=
 CMD="$VENV/bin/lm_eval --model local-chat-completions \
   --model_args model=$MODEL,base_url=$BASE,num_concurrent=$WORKERS,max_retries=3,timeout=1800,tokenized_requests=False \
   --tasks ifeval --apply_chat_template --gen_kwargs max_gen_toks=$MAX_TOKENS,temperature=0 \

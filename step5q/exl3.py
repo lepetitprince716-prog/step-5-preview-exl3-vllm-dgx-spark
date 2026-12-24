@@ -19,7 +19,7 @@ import os
 import torch
 import torch.nn.functional as F
 
-EXPERT_K = (2, 3, 4, 5)       # README: integer K per expert (serving image 1.5.3 decodes half-integer K as K2)
+EXPERT_K = (2, 3, 4, 5)       # integer K per expert (the serving image's exllamav3 1.5.3 decodes half-integer K as K2)
 
 
 def _int_k(K: float) -> int:

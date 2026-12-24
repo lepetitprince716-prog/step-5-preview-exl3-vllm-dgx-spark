@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Synthetic Step 5 serving checkpoint for the memory / speed probe (plan, stage 2 GPU check 2). Pure Python, no torch.
+"""Synthetic Step 5 serving checkpoint for the memory / speed probe (serve/gpu_checks.sh 2). Pure Python, no torch.
 
 Same layout, names, shapes and dtypes as p5_assemble.py's output for 0xSero's step5_exl3 loader, with random EXL3
 tensors at a chosen K mix, so TP2 boot, MemAvailable, the KV pool and decode speed can be measured before any

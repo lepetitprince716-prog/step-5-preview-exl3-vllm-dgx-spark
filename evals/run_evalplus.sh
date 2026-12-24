@@ -5,6 +5,7 @@
 #   bash run_evalplus.sh api   mbpp             (official step-5-preview, Step Plan path, key ~/step5/stepfun.env)
 # Output: ~/evals/out/<dataset>-<target>/{samples.raw.jsonl,meta.jsonl,run.log}, then evalplus.sanitize +
 # evalplus.evaluate results in the same dir; the log ends with EVALPLUS_EXIT=<code>.
+# Needs a virtual environment at $EVALS/venv (Python 3.12, as in the image) with evalplus and openai installed.
 # Environment: WORKERS (4), MAX_TOKENS (16384), LIMIT (0 = all), EVALS (~/evals), STEP5 (~/step5).
 set -euo pipefail
 TARGET=${1:?local | api}; DATASET=${2:?humaneval | mbpp}
@@ -18,10 +19,10 @@ case "$TARGET" in
   *) echo "target must be local or api"; exit 2 ;;
 esac
 WORKERS=${WORKERS:-4}; MAX_TOKENS=${MAX_TOKENS:-16384}; LIMIT=${LIMIT:-0}
-export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_ENDPOINT=https://hf-mirror.com
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
 # sanitize + evaluate run inside a memory-capped container (the venv is mounted at its own path, python 3.12 in the
-# image): evaluate executes the generated code in parallel workers and took 4.5 GB on 2026-10-17, which drove the
-# serving node's MemAvailable to 0 and made the memory guard kill the serve. Here the container, not the serve, dies.
+# image): evaluate executes the generated code in parallel workers and can take 4.5 GB, more than a serving node has
+# free. With the cap the container is killed instead of the server.
 EVAL_MEM=${EVAL_MEM:-4g}; EVAL_PAR=${EVAL_PAR:-4}; IMAGE=${IMAGE:-dsv41-quant:dev}
 DOCK="docker run --rm --memory $EVAL_MEM --user $(id -u):$(id -g) -e HOME=/tmp -v $EVALS:$EVALS \
   -v $HOME/.cache/evalplus:/tmp/.cache/evalplus:ro --entrypoint $VENV/bin/python3 $IMAGE"

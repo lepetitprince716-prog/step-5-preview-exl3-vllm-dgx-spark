@@ -17,17 +17,14 @@ Scoring: EvalPlus 0.3.1 (HumanEval+ v0.1.10 164 tasks, MBPP+ v0.2.0 378 tasks), 
 | IFEval instruction-level strict | 89.1 | 89.8 | -0.7 |
 
 Notes:
-- HumanEval local: 164 tasks, 0 generation errors, 4,193 s for the 95 tasks of the resumed run (the first run was
-  interrupted by the 07:20 memory incident, see `serving.md`; `gen_evalplus.py` resumes from `samples.raw.jsonl`).
+- HumanEval local: 164 tasks, 0 generation errors, in two parts (`gen_evalplus.py` resumes an interrupted run); the
+  second part took 4,193 s for 95 tasks.
 - One task of HumanEval (0.6 points) separates the two on the plus set; this is within the run-to-run noise of a
   164-task set (one task = 0.61 points) and MTP decoding is not bit-reproducible between runs.
-- MBPP local: 378 tasks, 0 generation errors, 8,625 s for the 311 tasks of the resumed run (67 were kept from the
-  run interrupted on 07:20). MBPP+ differs by one task (one task = 0.26 points).
+- MBPP local: 378 tasks, 0 generation errors, also in two parts; the second took 8,625 s for 311 tasks. MBPP+ differs by
+  one task (one task = 0.26 points).
 - IFEval API: 541 prompts in 1 h 28 min; loose variants 88.5 (prompt) / 90.7 (instruction).
 - IFEval local: 541 prompts in 8 h 25 min (4 concurrent streams, long thinking on many prompts); loose variants
   88.4 (prompt) / 90.1 (instruction). The prompt-level standard error is 1.4 points on both targets.
-- Overall: the 2.4 bpw checkpoint sits 0.3-1.3 points under the official API on every benchmark, within one
-  standard error on each.
-- The serve was not restarted between runs; `spark status` stayed `api: 200` and the memory guard did not fire
-  after the 07:20 incident.
-- Raw outputs: head `~/evals/out/<dataset>-<target>/` (samples, `meta.jsonl` with token counts, `run.log`).
+- Overall: the 2.4 bpw checkpoint is within 1.3 points of the official API on every benchmark, within one standard error
+  on each.

@@ -1,5 +1,5 @@
 """Torch-side pass helpers on CPU with tiny tensors (skipped where torch is missing). step5q.exl3 is replaced by a fake
-module where needed, so these tests do not depend on lane A's code or exllamav3."""
+module where needed, so these tests do not depend on step5q.exl3 or exllamav3."""
 import os
 import sys
 import types
@@ -13,7 +13,7 @@ import p_torch  # noqa: E402
 
 
 def fake_exl3(monkeypatch):
-    """step5q.exl3 stand-in: expert_forward_dense with the README semantics (fp16 weights / activations, routing weight
+    """step5q.exl3 stand-in: expert_forward_dense with the same semantics (fp16 weights / activations, routing weight
     after down_proj, fp32 out); reconstruct reads a dense 'w' piece."""
     def expert_forward_dense(x, g, w1, w3, w2, limit=7.0):
         # elementwise only: row results cannot depend on the batch (matmul blocking would), so slot order is testable

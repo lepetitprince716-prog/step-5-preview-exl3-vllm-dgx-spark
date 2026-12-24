@@ -3,9 +3,9 @@
 (gate / up / down share it) from pass-0 statistics and the measured per-layer sensitivity. Pure Python.
 
 Model: a K-bit expert adds output noise of relative energy eps(K) = rel_err(K)^2, rel_err measured by sudoingx on
-DeepSeek-V4.1 layer 0 (FINDINGS 15: K2 16.2%, K3 6.5%, K4 2.4%, K5 1.0%; --rel-err overrides, e.g. with Step 5's own
+DeepSeek-V4.1 layer 0 (sudoingx FINDINGS 15: K2 16.2%, K3 6.5%, K4 2.4%, K5 1.0%; --rel-err overrides, e.g. with Step 5's own
 pass-1 numbers). p1_sensitivity.py gives alpha_l = KL per unit of per-token relative noise energy in layer l's routed
-output, so expert e costs alpha_l * eps(K_e) * tshare_e / tokens_l (importance = sensitivity x token share; FINDINGS 13:
+output, so expert e costs alpha_l * eps(K_e) * tshare_e / tokens_l (importance = sensitivity x token share;
 energy share misprices super experts).
 
 Constraints:
@@ -42,7 +42,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p_util import atomic_json, parse_layers, percentile  # noqa: E402
 
-from step5q.plan import bytes_per_node, expert_bytes, validate  # noqa: E402  (lane A; pure Python)
+from step5q.plan import bytes_per_node, expert_bytes, validate  # noqa: E402
 
 GRID = (2, 3, 4, 5)
 REL_ERR = {2: 0.162, 3: 0.065, 4: 0.024, 5: 0.010}
@@ -280,7 +280,7 @@ def make_plan(ex: list[dict], K: list[int], args, lam: float, Kg: list[int]) -> 
                        "rel_err_bands": {f"{a}-{b}": {str(k): v for k, v in t.items()} for a, b, t in args.rel_err_map[1]},
                        "floor_layers": args.floor_layers, "max_kinds": args.max_kinds, "super_max": args.super_max,
                        "layer_guard": args.layer_guard}
-    try:                                     # a full plan (layers 3-90): lane A's checks and per-component bytes
+    try:                                     # a full plan (layers 3-90): validate it and add per-component bytes
         validate(plan)
     except ValueError as e:
         print(f"note: not a complete serving plan ({e}); per-component bytes omitted")

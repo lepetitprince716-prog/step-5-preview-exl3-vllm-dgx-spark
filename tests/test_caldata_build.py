@@ -37,7 +37,7 @@ def test_std_rows_follow_sudoingx_weights():
     rows = dict(B.std_rows_per_file(64))
     assert rows == {"c4.utf8": 11, "code.utf8": 11, "multilingual.utf8": 6, "technical.utf8": 6, "wiki.utf8": 28,
                     "tiny.utf8": 3}
-    assert sum(rows.values()) * 2048 == 133_120          # RECIPE.md section 2: exllamav3 standard text 133,120 tokens
+    assert sum(rows.values()) * 2048 == 133_120          # exllamav3 standard text: 133,120 tokens
 
 
 def test_std_windows_in_bounds_and_seeded():

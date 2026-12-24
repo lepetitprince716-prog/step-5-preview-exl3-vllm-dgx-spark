@@ -3,7 +3,7 @@
 {"bpw_target": 2.4, "layers": {"3": {"k": [352 ints]}, ..., "90": {...}},
  "body": {"attn": 4, "shared": 4, "mlp": 4, "head": "bf16"}}
 
-bytes_per_node follows the budget in research/2026-10-15-step5-2spark-plan.md (TP2, STEP5_EXPERT_TP=1): per EXL3
+bytes_per_node counts one node of two (TP2, STEP5_EXPERT_TP=1): per EXL3
 linear trellis in*out*K/8 bytes + suh fp16 (in) + svh fp16 (out) + a 4-byte codebook marker, sliced the way 0xSero's
 loader slices it (exl3_quant.py: experts gate/up by output, down by input at 128-multiples; body q/k/v, shared and
 dense gate/up by output, o_proj and down by input); BF16 embed and lm_head vocab-split; FP32 router gate on every

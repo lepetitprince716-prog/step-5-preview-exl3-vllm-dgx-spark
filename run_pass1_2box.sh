@@ -8,7 +8,7 @@
 # Partial re-encode (only experts whose K changed; the rest from an assembled checkpoint):
 #   PLAN=.../plan_v2.json OLD_PLAN=.../plan_v1.json REUSE=~/models/step5-exl3-v1 RUN=~/step5/runs/p1_v2 ./run_pass1_2box.sh
 # Environment (all optional except PLAN): A / B (ssh aliases, default spark-head / spark-worker), FAB_IF (ConnectX
-# interface, default enp1s0f1np1 per this cluster's dsv41 profile; FAB_IF_A / FAB_IF_B per box), A_IP / B_IP (skip the
+# interface, default enp1s0f1np1; FAB_IF_A / FAB_IF_B per box), A_IP / B_IP (skip the
 # lookup), MODEL, STEP5 (code dir, mounted at /q), CAL / CALF, RUN, IMAGE, STEP5_CUDA_MEM_FRACTION, P1_EXTRA (extra
 # p3_pass1.py arguments, container paths), DRY=1 (print, do not start).
 set -euo pipefail

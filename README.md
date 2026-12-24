@@ -14,18 +14,23 @@ The model card on Hugging Face describes the checkpoint itself (files, recipe, f
 
 ## Decode speed
 
-Single stream, 384 generated tokens, MTP k=2, `serve/decode_bench.py` (kit_bench prompt set b); 2 and 4 concurrent
-streams on the same set; prefill from kit_bench. All runs on the same two Sparks and checkpoint.
+Each row adds one change to the row above it, on the same two Sparks and the same checkpoint. Every run generates 384
+tokens per request with multi-token prediction (MTP, two draft tokens per step).
 
-| Configuration | set b tok/s | 2 / 4 streams, tok/s total | prefill 8K / 32K tok/s |
+| Configuration | 1 stream, tok/s | 2 / 4 streams, tok/s total | prefill 8K / 32K, tok/s |
 |---|---|---|---|
 | plugin as shipped | 24.9 | 34.0 / 50.7 | 989 / 907 |
-| + dual-HCA NCCL, 4096-token prefill chunks, skinny GEMV for router, g_proj and draft heads | 27.0 | 35.0 / 51.5 | 1046 / 1019 |
-| + int8 draft heads and MTP blocks, fused routing prep (`STEP5_SKINNY=router,gproj,draft8,mtp8`, `ST_EXL3_PREP=1`) | 28.2 | 37.5 / 54.0 | 1076 / 1019 |
-| + TensorFold grouped EXL3 experts below 64 tokens (`ST_EXL3_TF=1`) | **41.1** | **53.2 / 73.8** | 1073 / 1013 |
+| + both network ports, larger prefill chunks, faster small-matrix kernels | 27.0 | 35.0 / 51.5 | 1046 / 1019 |
+| + int8 draft layers, faster expert routing | 28.2 | 37.5 / 54.0 | 1076 / 1019 |
+| + TensorFold expert kernel for batches under 64 tokens | **41.1** | **53.2 / 73.8** | 1073 / 1013 |
 
-The last row is the production configuration since 2026-10-19 (re-measured after the switch: 42.1 tok/s). A decode
-step takes about 60 ms against 87 ms before the kernel change; the MTP acceptance length is unchanged (2.47 of 3).
+The settings behind the last row are listed under [Using the serving patches](#using-the-serving-patches);
+`notes/serving.md` has the settings of the other rows. A decode step takes about 60 ms, against 87 ms before the last
+change. MTP still accepts 2.47 tokens per step out of 3.
+
+To repeat the measurement, download TensorFold's [`kit_bench.py`](https://github.com/bertholomus/TensorFold/blob/8b1fe210d5e0d68e0cdb3b14755c135465c9ffa8/tools/dsv41/kit_bench.py)
+and run `python3 serve/decode_bench.py --kit kit_bench.py --set b --tokens 384 --reps 2` on the head node. Prompt set b
+is a coding task, a short essay and a counting task.
 
 ## Output fidelity of the serving engine
 
@@ -50,11 +55,13 @@ The patches replace files of its `step5_spark` package by read-only bind mounts,
 1. Build the TensorFold extension once on a Spark: `bash serve/patch/step5_spark/tf_exl3/build.sh` runs the build
    inside the serving image (sm_121, about 4 minutes, no GPU needed) and leaves `_C.cpython-312-aarch64-linux-gnu.so`
    beside the sources. Copy the `tf_exl3` directory with the module to the same path on the second Spark.
-   `serve/patch/tests/tf_moe_check.py` checks the kernel against the shipped path on real layers.
+   To check the kernel against the shipped one on real layers, with this repository at `~/step5` and no server running:
+   `bash serve/patch/run_in_image.sh python3 /patch/tests/tf_moe_check.py /patch /models/<checkpoint directory>`
+   (`/models` is `~/models`).
 2. Add to both ranks' `docker run`:
 
    ```text
-   -e NCCL_IB_HCA=<both RoCE HCAs, comma-separated>
+   -e NCCL_IB_HCA=<both RoCE devices from `rdma link`, comma-separated>
    -e ST_EXL3_ST_CHUNK_TOKENS=4096
    -e STEP5_SKINNY=router,gproj,draft8,mtp8
    -e ST_EXL3_PREP=1
@@ -65,13 +72,15 @@ The patches replace files of its `step5_spark` package by read-only bind mounts,
    with one `-v` for each of `skinny.py`, `step5.py`, `step5_mtp.py`, `exl3_quant.py`, `moe_prep.py` and `tf_exl3`.
    The patched files must exist at the same path on both nodes.
 
-The two-node launcher itself (`serve/launch2.sh`) ships with the checkpoint on Hugging Face; it does not include the
-lines above. `serve/exp_launch.py` starts A/B experiments as clones of running production containers with explicit
-edits, and `serve/kld_capture.py` with `serve/patch/kld_eval.py` measures the serving engine's KL as in the table above.
+The two-node launcher (`serve/launch2.sh`) ships with the checkpoint on Hugging Face and does not include the lines
+above. Copy it into `serve/` here, next to the `verify.py` it calls. To compare settings, `serve/exp_launch.py` clones the
+two running containers with the edits you name. `serve/kld_capture.py` and `serve/patch/kld_eval.py` measure the serving
+engine's KL as in the table above.
 
 ## Reproducing the quantization
 
-`RUNBOOK.md` (in Chinese) lists every step in order with its command and completion check. In short:
+`RUNBOOK.md` lists every step in order with its command and completion check. The encoding steps need a Docker image with
+exllamav3 1.6.0 that you build yourself. In short:
 
 | Step | Script | What it does |
 |---|---|---|
@@ -84,10 +93,10 @@ edits, and `serve/kld_capture.py` with `serve/patch/kld_eval.py` measures the se
 | 6 | `p5_assemble.py` | checkpoint assembly (`serve/verify.py` checks it) |
 | 7 | `p6_kld.py` | KL, top-1 and NLL against the teacher on the held-out panel |
 
-The calibration data, the panel and the API key are not in this repository. `tests/` holds the CPU tests
-(`pytest -m 'not gpu'`) and the single-layer GPU checks; `notes/` holds the measurement logs (`serving.md` for the
-speed and KL work above, `panel.md` for fidelity, `evals.md` for task benchmarks, `gpu_checks.md` for the pre-flight
-checks). Host names in scripts and notes are the generic `spark-head` and `spark-worker`.
+The calibration data is not included; step 0 generates it with your own StepFun API key. `tests/` holds the CPU tests
+(`python3 -m pytest -m 'not gpu'`) and the single-layer GPU checks. `notes/` holds the measurements: `serving.md` for the
+speed and KL work above, `panel.md` for fidelity, `evals.md` for task benchmarks and `gpu_checks.md` for the checks run
+before quantizing. The scripts call the two machines `spark-head` and `spark-worker`; replace these with your host names.
 
 ## License
 

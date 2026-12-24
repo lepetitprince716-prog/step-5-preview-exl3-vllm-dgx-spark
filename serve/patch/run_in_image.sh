@@ -8,7 +8,7 @@ if docker ps --format '{{.Names}}' | grep -Eq '^(st5-r0|st5-r1|step5)'; then
     echo "a Step-5 container is running on this node; stop it first" >&2
     exit 1
 fi
-IMAGE=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/step5/runs/exp/inspect-r0.json")))["Config"]["Image"])')
+IMAGE=${IMG:-ghcr.io/0xsero/step-5-preview-spark@sha256:4e28f849a414a483b44be50a09198d76cbc859096b354796dc25ee2159e05a5e}
 mkdir -p "$HOME/step5/runs/patch"
 exec docker run --rm --gpus all --ipc host --network none \
     -v "$HOME/step5/serve/patch:/patch:ro" -v "$HOME/step5/runs/patch:/work" -w /work \
